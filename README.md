@@ -34,6 +34,10 @@ Pilot bounding box `110.37 E, -7.815 S, 110.48 E, -7.725 S`: the Depok / Condong
 
 **Live: [r1-ak.github.io/alphaearth-sleman-sawah](https://r1-ak.github.io/alphaearth-sleman-sawah/)**
 
+[![Embedding explorer: similarity search on a sawah cell](assets/explorer_screenshot.jpg)](https://r1-ak.github.io/alphaearth-sleman-sawah/)
+
+*A similarity search in the live explorer: one sawah cell selected (circle), its 40 nearest neighbors in embedding space highlighted in pink on the map and tightly grouped in the UMAP scatter (right), with the ranked list below. Click the image to open the explorer.*
+
 A zero-backend explorer in the spirit of [urban-embeddings-explorer](https://github.com/jankomag/urban-embeddings-explorer), but with no model inference and no vector database: AlphaEarth already provides the embeddings, and at district scale the search runs in your browser. 8,904 cells (200 m mean of the 2024 annual embedding over greater Sleman), a UMAP projection linked to the map, unsupervised k-means groups, and click-any-cell cosine similarity search over the full 64 dimensions, top 40 results ranked. Source in [`docs/`](docs/); data pipeline is the sampling + UMAP steps described above.
 
 ## What the model sees: embeddings before change detection

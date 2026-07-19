@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlphaEarth Embedding Explorer, Sleman</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    color-scheme: light;
+    --surface-1:#fcfcfb; --surface-2:#f1f1ee;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#8a897f;
+    --border:#dddcd6;
+    --s1:#2a78d6; --s2:#008300; --s3:#e87ba4; --s4:#eda100; --s5:#1baf7a; --s6:#eb6834;
+    --hl:#ff2d95;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --surface-1:#1a1a19; --surface-2:#232322;
+      --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#8a897f;
+      --border:#3a3a37;
+      --s1:#3987e5; --s2:#008300; --s3:#d55181; --s4:#c98500; --s5:#199e70; --s6:#d95926;
+    }
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:"Segoe UI",-apple-system,Arial,sans-serif;background:var(--surface-1);color:var(--text-primary);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+  header{padding:12px 18px 10px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
+  header h1{font-size:17px;font-weight:600;}
+  header .sub{font-size:12.5px;color:var(--text-secondary);}
+  #legend{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--text-secondary);}
+  .lg{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none;padding:2px 6px;border-radius:4px;}
+  .lg.off{opacity:.35;}
+  .lg .sw{width:11px;height:11px;border-radius:3px;}
+  main{flex:1;display:flex;min-height:0;}
+  #map{flex:1.15;min-width:0;}
+  #right{flex:1;display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--border);}
+  #scatterwrap{flex:1;position:relative;min-height:0;background:var(--surface-1);}
+  #scatter{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;}
+  #panel{height:172px;border-top:1px solid var(--border);background:var(--surface-2);padding:10px 14px;overflow-y:auto;font-size:12.5px;}
+  #panel h3{font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;justify-content:space-between;}
+  #panel .hint{color:var(--text-muted);}
+  #simlist{display:flex;flex-wrap:wrap;gap:6px;}
+  .sim{border:1px solid var(--border);background:var(--surface-1);border-radius:4px;padding:3px 8px;cursor:pointer;font-family:Consolas,monospace;font-size:11.5px;color:var(--text-secondary);}
+  .sim:hover{border-color:var(--hl);color:var(--text-primary);}
+  .sim b{color:var(--text-primary);font-weight:600;}
+  #clearbtn{border:1px solid var(--border);background:var(--surface-1);color:var(--text-secondary);border-radius:4px;padding:2px 10px;font-size:11.5px;cursor:pointer;display:none;}
+  #tip{position:fixed;pointer-events:none;background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:6px 9px;font-size:12px;color:var(--text-primary);display:none;z-index:2000;box-shadow:0 3px 10px rgba(0,0,0,.18);}
+  #tip .mut{color:var(--text-muted);font-family:Consolas,monospace;font-size:11px;}
+  footer{padding:6px 18px;border-top:1px solid var(--border);font-size:10.5px;color:var(--text-muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  footer a{color:var(--text-secondary);}
+  @media (max-width:860px){ main{flex-direction:column;} #right{border-left:none;border-top:1px solid var(--border);} }
+</style>
+</head>
+<body>
+<header>
+  <h1>AlphaEarth Embedding Explorer</h1>
+  <span class="sub">Sleman &middot; 8,904 cells &middot; 200 m mean of the 2024 annual embedding &middot; click any cell or point to find the 40 most similar landscapes</span>
+  <div id="legend"></div>
+</header>
+<main>
+  <div id="map"></div>
+  <div id="right">
+    <div id="scatterwrap"><canvas id="scatter"></canvas></div>
+    <div id="panel">
+      <h3><span>Similarity search</span><button id="clearbtn">clear</button></h3>
+      <div id="simlist"><span class="hint">Nothing selected. Click a map cell or a scatter point: cosine similarity over the full 64-dimensional embedding, computed in your browser. The scatter is a UMAP projection of the same vectors; the six colors are unsupervised k-means groups (labels are structural, not land-cover names).</span></div>
+    </div>
+  </div>
+</main>
+<footer>
+  <span>AlphaEarth Satellite Embedding V1: Google DeepMind / Google Earth Engine &middot; Basemap: Esri World Imagery (Esri, Maxar, Earthstar Geographics)</span>
+  <span><a href="https://github.com/R1-AK/alphaearth-sleman-sawah">github.com/R1-AK/alphaearth-sleman-sawah</a> &middot; experimental, unvalidated</span>
+</footer>
+<div id="tip"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+"use strict";
+const D = EXPLORER_DATA;
+const N = D.n;
+const raw = Uint8Array.from(atob(D.vec_b64), ch => ch.charCodeAt(0));
+const VEC = new Int8Array(raw.buffer);            // N x 64, unit vectors * 127
+const CLN = ["A","B","C","D","E","F"];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const seriesVars = ["--s1","--s2","--s3","--s4","--s5","--s6"];
+let COL = seriesVars.map(css);
+const visible = [true,true,true,true,true,true];
+let selected = -1, hovered = -1, simSet = new Set(), simTop = [];
+
+/* ---------- legend ---------- */
+const counts = new Array(6).fill(0); D.c.forEach(c => counts[c]++);
+const legend = document.getElementById("legend");
+CLN.forEach((name, i) => {
+  const el = document.createElement("span");
+  el.className = "lg";
+  el.innerHTML = `<span class="sw" style="background:${COL[i]}"></span>Group ${name} <span style="color:var(--text-muted)">${counts[i].toLocaleString()}</span>`;
+  el.onclick = () => { visible[i] = !visible[i]; el.classList.toggle("off", !visible[i]); redrawAll(); };
+  legend.appendChild(el);
+});
+
+/* ---------- map ---------- */
+const map = L.map("map", {preferCanvas:true, zoomControl:true})
+  .setView([-7.775, 110.425], 12);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {maxZoom: 18, attribution: "Esri, Maxar, Earthstar Geographics"}).addTo(map);
+const cellLayer = L.canvas({padding: .3});
+const half = 0.00091;                              // ~100 m in degrees
+const rects = [];
+for (let i = 0; i < N; i++) {
+  const r = L.rectangle(
+    [[D.lat[i]-half, D.lon[i]-half], [D.lat[i]+half, D.lon[i]+half]],
+    {renderer: cellLayer, weight: 0, fillColor: COL[D.c[i]], fillOpacity: .42, interactive: true});
+  r._idx = i;
+  r.on("mouseover", e => setHover(i, e.originalEvent));
+  r.on("mouseout", () => setHover(-1));
+  r.on("click", () => select(i));
+  rects.push(r);
+}
+const rectGroup = L.featureGroup(rects).addTo(map);
+let mapMarks = L.layerGroup().addTo(map);
+
+function restyleMap() {
+  for (let i = 0; i < N; i++) {
+    const on = visible[D.c[i]];
+    const inSim = simSet.has(i);
+    rects[i].setStyle({
+      fillColor: inSim ? css("--hl") : COL[D.c[i]],
+      fillOpacity: !on ? 0 : (selected >= 0 ? (inSim ? .75 : .12) : .42),
+    });
+  }
+  mapMarks.clearLayers();
+  if (selected >= 0)
+    L.circleMarker([D.lat[selected], D.lon[selected]],
+      {radius: 9, color: css("--hl"), weight: 3, fillOpacity: 0}).addTo(mapMarks);
+  if (hovered >= 0 && hovered !== selected)
+    L.circleMarker([D.lat[hovered], D.lon[hovered]],
+      {radius: 7, color: css("--text-primary"), weight: 2, fillOpacity: 0}).addTo(mapMarks);
+}
+
+/* ---------- scatter ---------- */
+const cv = document.getElementById("scatter"), ctx = cv.getContext("2d");
+let W = 0, H = 0, PAD = 18;
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  W = r.width; H = r.height;
+  cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  drawScatter();
+}
+const sx = i => PAD + D.x[i] * (W - 2*PAD);
+const sy = i => PAD + (1 - D.y[i]) * (H - 2*PAD);
+function drawScatter() {
+  ctx.clearRect(0, 0, W, H);
+  const dim = selected >= 0;
+  for (let i = 0; i < N; i++) {
+    if (!visible[D.c[i]] || simSet.has(i)) continue;
+    ctx.globalAlpha = dim ? .14 : .75;
+    ctx.fillStyle = COL[D.c[i]];
+    ctx.beginPath(); ctx.arc(sx(i), sy(i), 2.4, 0, 6.284); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const i of simTop) {
+    if (!visible[D.c[i]]) continue;
+    ctx.fillStyle = css("--hl");
+    ctx.strokeStyle = css("--surface-1"); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(sx(i), sy(i), 3.6, 0, 6.284); ctx.fill(); ctx.stroke();
+  }
+  for (const [i, col, rr] of [[hovered, css("--text-primary"), 6],[selected, css("--hl"), 7]]) {
+    if (i < 0) continue;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(sx(i), sy(i), rr, 0, 6.284); ctx.stroke();
+  }
+}
+function nearest(mx, my) {
+  let best = -1, bd = 90;                          // 90 px^2 ~ 9.5 px radius
+  for (let i = 0; i < N; i++) {
+    if (!visible[D.c[i]]) continue;
+    const dx = sx(i)-mx, dy = sy(i)-my, d = dx*dx + dy*dy;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+cv.addEventListener("mousemove", e => {
+  const r = cv.getBoundingClientRect();
+  setHover(nearest(e.clientX - r.left, e.clientY - r.top), e);
+});
+cv.addEventListener("mouseleave", () => setHover(-1));
+cv.addEventListener("click", e => {
+  const r = cv.getBoundingClientRect();
+  const i = nearest(e.clientX - r.left, e.clientY - r.top);
+  if (i >= 0) select(i);
+});
+
+/* ---------- shared interaction ---------- */
+const tip = document.getElementById("tip");
+function setHover(i, ev) {
+  if (i === hovered && !ev) return;
+  hovered = i;
+  if (i >= 0 && ev) {
+    tip.style.display = "block";
+    tip.style.left = Math.min(innerWidth - 190, ev.clientX + 14) + "px";
+    tip.style.top = (ev.clientY + 14) + "px";
+    tip.innerHTML = `Group ${CLN[D.c[i]]}<br><span class="mut">${D.lat[i].toFixed(4)}, ${D.lon[i].toFixed(4)}</span>` +
+      (simSet.has(i) ? `<br><span class="mut">similarity ${simScore(i).toFixed(3)}</span>` : "");
+  } else tip.style.display = "none";
+  restyleMap(); drawScatter();
+}
+function dot(a, b) {
+  let s = 0, oa = a*64, ob = b*64;
+  for (let k = 0; k < 64; k++) s += VEC[oa+k] * VEC[ob+k];
+  return s / (127*127);
+}
+function simScore(i){ return selected < 0 ? 0 : dot(selected, i); }
+function select(i) {
+  selected = i; simSet.clear(); simTop = [];
+  const scores = [];
+  for (let j = 0; j < N; j++) { if (j !== i) scores.push([dot(i, j), j]); }
+  scores.sort((a, b) => b[0] - a[0]);
+  simTop = scores.slice(0, 40).map(s => s[1]);
+  simTop.forEach(j => simSet.add(j));
+  const list = document.getElementById("simlist");
+  list.innerHTML = "";
+  scores.slice(0, 40).forEach(([s, j], k) => {
+    const el = document.createElement("span");
+    el.className = "sim";
+    el.innerHTML = `<b>${k+1}</b> ${s.toFixed(3)} &middot; ${D.lat[j].toFixed(4)},${D.lon[j].toFixed(4)}`;
+    el.onclick = () => { map.flyTo([D.lat[j], D.lon[j]], 15); setHover(j); };
+    list.appendChild(el);
+  });
+  document.getElementById("clearbtn").style.display = "inline-block";
+  map.flyTo([D.lat[i], D.lon[i]], Math.max(map.getZoom(), 13));
+  restyleMap(); drawScatter();
+}
+document.getElementById("clearbtn").onclick = () => {
+  selected = -1; simSet.clear(); simTop = [];
+  document.getElementById("simlist").innerHTML =
+    '<span class="hint">Nothing selected. Click a map cell or a scatter point.</span>';
+  document.getElementById("clearbtn").style.display = "none";
+  restyleMap(); drawScatter();
+};
+function redrawAll(){ restyleMap(); drawScatter(); }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  COL = seriesVars.map(css);
+  legend.querySelectorAll(".sw").forEach((sw, i) => sw.style.background = COL[i]);
+  redrawAll();
+});
+addEventListener("resize", resize);
+resize(); restyleMap();
+</script>
+</body>
+</html>

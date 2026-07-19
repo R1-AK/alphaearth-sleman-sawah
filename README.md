@@ -6,6 +6,10 @@ This repository is an experimental analysis using Google DeepMind's **AlphaEarth
 
 > **Status: experimental and unvalidated.** Outputs are a screening indication, not a survey, not an official land-use map, and not investment or legal advice. Read the Limitations section before using any result.
 
+![Sawah-to-housing conversion, Maguwoharjo 2014 vs 2026](assets/conversion_example_2014_2026.jpg)
+
+*The phenomenon this experiment targets: the paddy mosaic on the Depok/Maguwoharjo fringe of Sleman filling in with housing between 2014 and 2026 (Esri World Imagery Wayback editions; colors differ between editions). AlphaEarth embeddings let us score this change automatically, per pixel, per year.*
+
 ## The question
 
 Sleman's sawah is disappearing into housing at the urban fringe of Yogyakarta. Buyers, planners, and researchers all ask the same question from different sides: *which paddies are under the most conversion pressure right now?* This experiment answers it with three signals, all from open data:
@@ -21,6 +25,10 @@ Pixels above the 90th percentile of the score (within baseline cropland) are fla
 ## Area of interest
 
 Pilot bounding box `110.37 E, -7.815 S, 110.48 E, -7.725 S`: the Depok / Condongcatur / Ngaglik corridor north of Yogyakarta city, one of the fastest-converting sawah landscapes in Indonesia. Edit one line to move or grow the AOI.
+
+![AOI overview](assets/aoi_overview.jpg)
+
+*Pilot AOI (yellow) on the northern Yogyakarta fringe; pink circle marks the example site shown above. Score maps and validated hotspot figures will be added here after the first Earth Engine run.*
 
 ## Quickstart
 

@@ -30,6 +30,12 @@ Pilot bounding box `110.37 E, -7.815 S, 110.48 E, -7.725 S`: the Depok / Condong
 
 *Pilot AOI (yellow) on the northern Yogyakarta fringe; pink circle marks the example site shown above.*
 
+## What the model sees: embeddings before change detection
+
+![Annual embeddings 2017 and 2024, and their change](assets/embeddings_to_change.jpg)
+
+*Left and center: the AlphaEarth annual embedding for the AOI in 2017 and 2024, with three of the 64 dimensions (A01/A16/A09) mapped to RGB; similar colors mean similar land surfaces. Green tones follow the paddy/vegetation mosaic, magenta the built-up fabric. Right: 1 minus cosine similarity between the two years; bright pixels are surface change. Note the new toll road corridor appearing in the 2024 embedding (upper right) and lighting up in the change layer, along with scattered parcel-scale conversions. This change layer, masked to cropland and weighted by development pressure, becomes the conversion score below.*
+
 ## Results (first run, 19 July 2026)
 
 The pipeline ran end to end on Earth Engine with defaults (baseline 2017-2019, recent 2023-2024, decay 500 m, p90 threshold, hotspots vectorized at 20 m). It produced **327 hotspot polygons** on baseline cropland in the AOI.

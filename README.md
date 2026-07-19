@@ -28,7 +28,29 @@ Pilot bounding box `110.37 E, -7.815 S, 110.48 E, -7.725 S`: the Depok / Condong
 
 ![AOI overview](assets/aoi_overview.jpg)
 
-*Pilot AOI (yellow) on the northern Yogyakarta fringe; pink circle marks the example site shown above. Score maps and validated hotspot figures will be added here after the first Earth Engine run.*
+*Pilot AOI (yellow) on the northern Yogyakarta fringe; pink circle marks the example site shown above.*
+
+## Results (first run, 19 July 2026)
+
+The pipeline ran end to end on Earth Engine with defaults (baseline 2017-2019, recent 2023-2024, decay 500 m, p90 threshold, hotspots vectorized at 20 m). It produced **327 hotspot polygons** on baseline cropland in the AOI.
+
+![Conversion score map](assets/results_score_map.jpg)
+
+*Conversion score on sawah pixels. Clusters are parcel-shaped rather than salt-and-pepper, concentrated on the eastern (Maguwoharjo/Kalasan) fringe and along the urban edge, which is where conversion pressure should be.*
+
+**Manual validation of the top 5 hotspots** against Esri Wayback imagery (2017 vs 2026 editions):
+
+| Rank | Lat, Lon | Score | Verdict |
+|---|---|---|---|
+| 1 | -7.7402, 110.3833 | 0.96 | **Confirmed**: paddy blocks replaced by a completed housing estate |
+| 2 | -7.7522, 110.4532 | 0.96 | **Confirmed**: field strip infilled with rows of new buildings |
+| 3 | -7.7972, 110.4036 | 0.96 | **Confirmed**: paddy cleared to bare land, construction preparation |
+| 4 | -7.7437, 110.4047 | 0.96 | Partial: new structures on former paddy, field partly remains |
+| 5 | -7.7413, 110.4573 | 0.95 | Partial: new buildings at the farmland edge |
+
+![Validation, ranks 1 and 3](assets/results_validation.jpg)
+
+*Five of five top hotspots show real construction-related change; three are full sawah-to-housing conversions. This is a 5-site spot check, not a formal accuracy assessment; a labeled validation sample across all 327 polygons is the next step.*
 
 ## Quickstart
 

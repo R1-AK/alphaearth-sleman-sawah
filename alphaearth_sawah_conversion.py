@@ -88,6 +88,7 @@ def build_score(base_years, recent_years, decay_m, flat_only):
         scale=10,
         maxPixels=1e9,
         bestEffort=True,
+        tileScale=4,
     )
     p5 = ee.Number(stats.get("change_p5"))
     p95 = ee.Number(stats.get("change_p95"))
@@ -105,17 +106,21 @@ def hotspots(aoi, score, percentile):
             scale=10,
             maxPixels=1e9,
             bestEffort=True,
-        ).get(f"score_p{percentile}")
+            tileScale=4,
+        ).get("score")  # single-percentile reducers keep the plain band name
     )
     mask = score.gte(thr).selfMask()
+    # Vectorize at 20 m: 10 m over the full AOI exceeds the interactive
+    # memory limit, and hotspot outlines do not need single-pixel edges.
     polys = mask.reduceToVectors(
         geometry=aoi,
-        scale=10,
+        scale=20,
         geometryType="polygon",
         eightConnected=True,
         maxPixels=1e9,
+        tileScale=4,
     )
-    ranked = score.reduceRegions(polys, ee.Reducer.mean(), scale=10).map(
+    ranked = score.reduceRegions(polys, ee.Reducer.mean(), scale=20, tileScale=4).map(
         lambda f: f.set(
             "area_ha", f.geometry().area(1).divide(1e4),
             "lon", f.geometry().centroid(1).coordinates().get(0),
